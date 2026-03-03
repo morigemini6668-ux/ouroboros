@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.mjs\"",
+            "command": "bun \"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.ts\"",
             "timeout": 5
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/keyword-detector.mjs\"",
+            "command": "bun \"${CLAUDE_PLUGIN_ROOT}/scripts/keyword-detector.ts\"",
             "timeout": 5
           }
         ]
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/drift-monitor.mjs\"",
+            "command": "bun \"${CLAUDE_PLUGIN_ROOT}/scripts/drift-monitor.ts\"",
             "timeout": 3
           }
         ]

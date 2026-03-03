@@ -1,13 +1,10 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 /**
  * Magic Keyword Detector for Ouroboros
  *
  * Detects trigger keywords in user prompts and suggests
  * the appropriate Ouroboros skill to invoke.
- *
- * IMPORTANT: If MCP is not configured (ooo setup not run),
- * ALL ooo commands (except setup/help) redirect to setup first.
  *
  * Hook: UserPromptSubmit
  * Input: User prompt text via stdin (piped by Claude Code)
@@ -18,12 +15,20 @@ import { readFileSync, existsSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
 
-// Skills that work without MCP setup (bypass the setup gate)
-const SETUP_BYPASS_SKILLS = ["/ouroboros:setup", "/ouroboros:help"];
+interface KeywordEntry {
+  patterns: string[];
+  skill: string;
+}
+
+interface DetectionResult {
+  detected: boolean;
+  keyword: string | null;
+  suggested_skill: string | null;
+}
 
 // Keyword → skill mapping
 // "ooo <cmd>" prefix always works; natural language keywords also supported
-const KEYWORD_MAP = [
+const KEYWORD_MAP: KeywordEntry[] = [
   // ooo prefix shortcuts (checked first for priority)
   { patterns: ["ooo interview", "ooo socratic"], skill: "/ouroboros:interview" },
   { patterns: ["ooo seed", "ooo crystallize"], skill: "/ouroboros:seed" },
@@ -50,21 +55,7 @@ const KEYWORD_MAP = [
   { patterns: ["ouroboros help"], skill: "/ouroboros:help" },
 ];
 
-/**
- * Check if MCP server is registered in ~/.claude/mcp.json
- */
-function isMcpConfigured() {
-  try {
-    const mcpPath = join(homedir(), ".claude", "mcp.json");
-    if (!existsSync(mcpPath)) return false;
-    const content = readFileSync(mcpPath, "utf-8");
-    return content.includes("ouroboros");
-  } catch {
-    return false;
-  }
-}
-
-function detectKeywords(text) {
+function detectKeywords(text: string): DetectionResult {
   const lower = text.toLowerCase().trim();
 
   for (const entry of KEYWORD_MAP) {
@@ -95,16 +86,8 @@ function detectKeywords(text) {
   };
 }
 
-// Read user prompt from stdin (non-blocking)
-let input = "";
-try {
-  input = readFileSync(0, "utf-8").trim();
-} catch {
-  // No stdin available (e.g., dry run) - exit cleanly
-}
-
 // Check if this is the user's first interaction (welcome not yet completed)
-function isFirstTime() {
+function isFirstTime(): boolean {
   try {
     const prefsPath = join(homedir(), ".ouroboros", "prefs.json");
     if (!existsSync(prefsPath)) return true;
@@ -113,6 +96,14 @@ function isFirstTime() {
   } catch {
     return true;
   }
+}
+
+// Read user prompt from stdin (non-blocking)
+let input = "";
+try {
+  input = readFileSync(0, "utf-8").trim();
+} catch {
+  // No stdin available (e.g., dry run) - exit cleanly
 }
 
 const result = detectKeywords(input);
@@ -131,29 +122,16 @@ IMPORTANT: Auto-triggering welcome experience now. Use AskUserQuestion to confir
   process.exit(0);
 }
 
-// Output result as JSON for Claude Code hook consumption
+// Output result for Claude Code hook consumption
 if (result.detected) {
-  // Gate check: if MCP not configured and skill requires it, redirect to setup
-  if (!SETUP_BYPASS_SKILLS.includes(result.suggested_skill) && !isMcpConfigured()) {
-    console.log(
-      `${input}
-
-<skill-suggestion>
-🎯 REQUIRED SKILL:
-- /ouroboros:setup - Ouroboros setup required. Run "ooo setup" first to register the MCP server.
-</skill-suggestion>
-`
-    );
-  } else {
-    console.log(`${input}
+  // MCP gate removed — all commands work without MCP now
+  console.log(`${input}
 
 <skill-suggestion>
 🎯 MATCHED SKILLS:
-- /ouroboros:${result.suggested_skill.replace("/ouroboros:", "")} - Detected "${result.keyword}"
+- /ouroboros:${result.suggested_skill!.replace("/ouroboros:", "")} - Detected "${result.keyword}"
 </skill-suggestion>
-`
-    );
-  }
+`);
 } else {
   // Pass through unchanged when no keyword detected
   console.log(input);

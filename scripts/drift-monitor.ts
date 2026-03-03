@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 /**
  * Drift Monitor for Ouroboros
@@ -10,14 +10,20 @@
  * Output: Advisory message if active session detected
  *
  * This is a lightweight check - actual drift measurement
- * requires calling /ouroboros:status with the MCP server.
+ * requires calling /ouroboros:status.
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
 
-function checkActiveSession() {
+interface SessionCheck {
+  active: boolean;
+  session_file?: string;
+  last_modified?: string;
+}
+
+function checkActiveSession(): SessionCheck {
   // Check for active session markers
   const ouroborosDir = join(homedir(), ".ouroboros", "data");
 
@@ -30,7 +36,7 @@ function checkActiveSession() {
     // Session files are stored as JSON in the data directory
     // Check if any were modified in the last hour
     const files = readdirSync(ouroborosDir).filter(
-      (f) => f.endsWith(".json") && !f.endsWith(".lock") && f.startsWith("interview_")
+      (f: string) => f.endsWith(".json") && !f.endsWith(".lock") && f.startsWith("interview_")
     );
 
     if (files.length === 0) {
@@ -38,7 +44,7 @@ function checkActiveSession() {
     }
 
     // Find the most recent session
-    let newest = null;
+    let newest: string | null = null;
     let newestTime = 0;
 
     for (const file of files) {
@@ -57,7 +63,7 @@ function checkActiveSession() {
 
     return {
       active: true,
-      session_file: newest,
+      session_file: newest!,
       last_modified: new Date(newestTime).toISOString(),
     };
   } catch {
