@@ -22,7 +22,7 @@ ooo setup
 
 ## Setup Wizard Flow
 
-When the user invokes this skill, guide them through an enhanced 6-step wizard with progressive disclosure and celebration checkpoints.
+When the user invokes this skill, guide them through the setup wizard with progressive disclosure and celebration checkpoints.
 
 ---
 
@@ -36,12 +36,12 @@ Welcome to Ouroboros Setup!
 Let's unlock your full AI development potential.
 
 What you'll get:
-- Visual TUI dashboard for real-time progress tracking
+- Socratic interviews for requirement clarity
 - 3-stage evaluation pipeline for quality assurance
 - Drift detection to keep projects on track
-- Cost optimization (85% savings on average)
+- Evolutionary loops for iterative refinement
 
-Setup takes ~2 minutes. Let's go!
+Setup takes ~1 minute. Let's go!
 ```
 
 ---
@@ -82,56 +82,32 @@ If `star_asked` is already `true`, skip this step silently.
 
 ### Step 1: Environment Detection
 
-Check the user's environment with clear feedback:
+Check the user's environment:
 
 ```bash
-python3 --version
-which uvx 2>/dev/null && uvx --version 2>/dev/null
+bun --version 2>/dev/null
 which claude 2>/dev/null
 ```
 
-**IMPORTANT: If system Python is < 3.14 but uvx is available, also check uv-managed Python:**
-
+**If bun is not installed**, install it:
 ```bash
-uv python list 2>/dev/null | grep "cpython-3.14"
+curl -fsSL https://bun.sh/install | bash
 ```
 
-If `uv python list` shows Python 3.14+ available, this counts as **Full Mode** because `uvx ouroboros-ai mcp serve` automatically uses uv-managed Python 3.14+ (not system Python).
+Then verify:
+```bash
+bun --version
+```
 
 **Report results with personality:**
 
 ```
 Environment Detected:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-System Python 3.13         [!] Below 3.14
-uv Python 3.14+            [✓] Available (uvx will use this)
-uvx package runner         [✓] Available
-Claude Code CLI            [✓] Detected
+Bun runtime              [OK] Available
+Claude Code CLI          [OK] Detected
 
-→ Full Mode Available (via uvx + uv-managed Python 3.14)
-```
-
-**Decision Matrix:**
-
-| Environment | Mode | Action |
-|:------------|:-----|:-------|
-| uvx + uv Python 3.14+ | **Ready** | Proceed to MCP registration |
-| System Python 3.14+ | **Ready** | Proceed to MCP registration |
-| uvx + Python < 3.14 only | **Install needed** | Run `uv python install 3.14` then proceed |
-| No uvx | **Install needed** | Run `curl -LsSf https://astral.sh/uv/install.sh \| sh` then `uv python install 3.14` |
-
-**IMPORTANT**: If Python 3.14+ is not available, DO NOT skip to "Plugin-Only mode". Guide the user to install the prerequisites. MCP is required for the full Ouroboros experience.
-
-**If prerequisites are missing, show:**
-```
-Ouroboros requires Python 3.14+ for the MCP server.
-
-Quick install (< 1 minute):
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  uv python install 3.14
-
-Then re-run: ooo setup
+Ready for setup!
 ```
 
 **Celebration Checkpoint 1:**
@@ -141,61 +117,46 @@ Great news! You're ready for the full Ouroboros experience.
 
 ---
 
-### Step 2: MCP Server Registration
+### Step 2: Create Data Directory
 
-Check if `~/.claude/mcp.json` exists:
+Ensure the `~/.ouroboros/` directory exists:
 
 ```bash
-ls -la ~/.claude/mcp.json 2>/dev/null && echo "EXISTS" || echo "NOT_FOUND"
+mkdir -p ~/.ouroboros
 ```
 
-**Show progress:**
-```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Registering MCP Server...
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+---
 
-Connecting Ouroboros Python core to Claude Code.
-This enables:
+### Step 3: Verify Scripts
 
-  Visual TUI Dashboard    [Watch execution in real-time]
-  3-Stage Evaluation     [Mechanical → Semantic → Consensus]
-  Drift Detection        [Alert when projects go off-track]
-  Session Replay         [Debug any execution from events]
+Run a quick verification to confirm the bun scripts work:
+
+```bash
+bun "${CLAUDE_PLUGIN_ROOT}/scripts/store.ts" list-interviews
 ```
 
-**Automatically create or update `~/.claude/mcp.json`** (user-level, works across all projects):
-```json
-{
-  "mcpServers": {
-    "ouroboros": {
-      "command": "uvx",
-      "args": ["--from", "ouroboros-ai", "ouroboros", "mcp", "serve"]
-    }
-  }
-}
-```
+> **Note**: In dev mode (running from repo root), use `bun scripts/store.ts` instead.
 
-If `~/.claude/mcp.json` already exists, merge intelligently (preserve other servers).
+If this succeeds, the state persistence layer is operational.
 
 **Celebration Checkpoint 2:**
 ```
-MCP Server Registered! You can now:
-- Run ooo run for visual TUI execution
+State persistence verified! You can now:
+- Run ooo interview for Socratic interviews
+- Run ooo seed for spec generation
+- Run ooo run for execution
 - Run ooo evaluate for 3-stage verification
 - Run ooo status for drift tracking
 ```
 
 ---
 
-### Step 3: CLAUDE.md Integration (Optional)
+### Step 3.5: CLAUDE.md Integration (Optional)
 
 Ask with clear value proposition:
 
 ```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  CLAUDE.md Integration
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CLAUDE.md Integration
 
 Add Ouroboros quick-reference to your CLAUDE.md?
 
@@ -225,30 +186,30 @@ A backup will be created: CLAUDE.md.bak
 Most AI coding fails at the input, not the output. Ouroboros fixes this by
 **exposing hidden assumptions before any code is written**.
 
-1. **Socratic Clarity** — Question until ambiguity ≤ 0.2
+1. **Socratic Clarity** — Question until ambiguity <= 0.2
 2. **Ontological Precision** — Solve the root problem, not symptoms
 3. **Evolutionary Loops** — Each evaluation cycle feeds back into better specs
 
 ```
-Interview → Seed → Execute → Evaluate
-    ↑                           ↓
-    └─── Evolutionary Loop ─────┘
+Interview --> Seed --> Execute --> Evaluate
+    ^                               |
+    +--- Evolutionary Loop ---------+
 ```
 
 ## ooo Commands
 
-Each command loads its agent/MCP on-demand. Details in each skill file.
+Each command loads its agent on-demand. Details in each skill file.
 
 | Command | Loads |
 |---------|-------|
 | `ooo` | — |
 | `ooo interview` | `ouroboros:socratic-interviewer` |
 | `ooo seed` | `ouroboros:seed-architect` |
-| `ooo run` | MCP required |
-| `ooo evolve` | MCP: `evolve_step` |
+| `ooo run` | Direct execution |
+| `ooo evolve` | Evolutionary loop |
 | `ooo evaluate` | `ouroboros:evaluator` |
 | `ooo unstuck` | `ouroboros:{persona}` |
-| `ooo status` | MCP: `session_status` |
+| `ooo status` | Drift tracking |
 | `ooo setup` | — |
 | `ooo help` | — |
 
@@ -256,8 +217,7 @@ Each command loads its agent/MCP on-demand. Details in each skill file.
 
 Loaded on-demand — not preloaded.
 
-**Core**: socratic-interviewer, ontologist, seed-architect, evaluator,
-wonder, reflect, advocate, contrarian, judge
+**Core**: socratic-interviewer, ontologist, seed-architect, evaluator, contrarian
 **Support**: hacker, simplifier, researcher, architect
 <!-- ooo:END -->
 ````
@@ -280,9 +240,7 @@ available in every project.
 Run verification with visual feedback:
 
 ```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Verifying Setup...
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Verifying Setup...
 ```
 
 Check skills are loadable:
@@ -295,11 +253,6 @@ Check agents are available:
 ls agents/ | wc -l  # Should show 9+ agents
 ```
 
-Check MCP registration (if enabled):
-```bash
-cat ~/.claude/mcp.json | grep -q ouroboros && echo "MCP: ✓" || echo "MCP: ✗"
-```
-
 ---
 
 ### Step 5: Success Summary
@@ -307,19 +260,14 @@ cat ~/.claude/mcp.json | grep -q ouroboros && echo "MCP: ✓" || echo "MCP: ✗"
 Display with celebration:
 
 ```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Ouroboros Setup Complete!
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Ouroboros Setup Complete!
 
-Mode:                     Full Mode (Python 3.14 + MCP)
 Skills Registered:        15 workflow skills
 Agents Available:         9 specialized agents
-MCP Server:               ✓ Registered
-CLAUDE.md:                ✓ Integrated
+State Persistence:        bun scripts operational
+CLAUDE.md:                Integrated (or Skipped)
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  You're Ready to Go!
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+You're Ready to Go!
 
 Start your first project:
   ooo interview "your project idea"
@@ -341,7 +289,6 @@ Join the community:
 Encourage immediate action:
 
 ```
-
 Your first Ouroboros project is waiting!
 
 The best way to learn is by doing. Try:
@@ -361,19 +308,19 @@ crystal-clear specifications. Let's build something amazing!
 
 Reveal features gradually to avoid overwhelm:
 
-### Immediate (Plugin Mode)
+### Immediate
 - `ooo interview` - Socratic clarification
 - `ooo seed` - Specification generation
 - `ooo unstuck` - Lateral thinking
 
-### After Setup (MCP Mode)
-- `ooo run` - TUI execution
+### After Setup
+- `ooo run` - Execution
 - `ooo evaluate` - 3-stage verification
 - `ooo status` - Drift tracking
 
 ### Power User (Discover organically)
 - Evolutionary loop and ralph persistence
-- Cost prediction and optimization
+- Drift detection and optimization
 - Session replay and debugging
 - Custom agents and skills
 
@@ -384,61 +331,42 @@ Reveal features gradually to avoid overwhelm:
 When invoked with `--uninstall`:
 
 ```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Ouroboros Uninstall
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Ouroboros Uninstall
 
 This will remove:
-- MCP server registration from ~/.claude/mcp.json
 - Ouroboros block from CLAUDE.md
 
 This will NOT remove:
 - Plugin files in .claude-plugin/
 - Any generated seeds or projects
-- Your project data
+- Your project data in ~/.ouroboros/
 
 Uninstall Ouroboros configuration? [Yes / No]
 ```
 
 If Yes:
-1. Remove `ouroboros` entry from `~/.claude/mcp.json` (if exists)
-2. Remove `<!-- ooo:START -->` to `<!-- ooo:END -->` block from CLAUDE.md (if exists)
-3. Confirm: "Ouroboros plugin configuration removed. To remove plugin files, run: claude plugin uninstall ouroboros"
+1. Remove `<!-- ooo:START -->` to `<!-- ooo:END -->` block from CLAUDE.md (if exists)
+2. Confirm: "Ouroboros plugin configuration removed. To remove plugin files, run: claude plugin uninstall ouroboros"
 
 ---
 
 ## Setup Troubleshooting
 
-### "python3: command not found"
+### "bun: command not found"
 ```
-Plugin mode still works! You can use:
-- ooo interview
-- ooo seed
-- ooo unstuck
+Bun is required for Ouroboros state persistence.
 
-For Full Mode, install Python 3.14+:
-  macOS: brew install python@3.14
-  Ubuntu: sudo apt install python3.14
-  Windows: python.org/downloads
+Quick install (< 30 seconds):
+  curl -fsSL https://bun.sh/install | bash
+
+Then re-run: ooo setup
 ```
 
-### "uvx: command not found"
+### "scripts not found"
 ```
-uvx is recommended but not required. Alternative:
-
-Install Ouroboros globally:
-  pip install ouroboros-ai
-
-Then update ~/.claude/mcp.json with:
-  "command": "python"
-  "args": ["-m", "ouroboros", "mcp", "serve"]
-```
-
-### "~/.claude/mcp.json conflicts"
-```
-Ouroboros will merge with existing MCP servers.
-If you see issues, share your ~/.claude/mcp.json content and
-we'll help you resolve conflicts.
+The bun scripts should be in your plugin installation.
+Try reinstalling the plugin:
+  claude plugin install ouroboros@ouroboros
 ```
 
 ---
@@ -449,7 +377,7 @@ Track these checkpoints for conversion optimization:
 
 - [ ] Started setup (skill invoked)
 - [ ] Environment detected successfully
-- [ ] MCP server registration accepted
+- [ ] State persistence verified
 - [ ] CLAUDE.md integration accepted
 - [ ] Verification passed
 - [ ] First project started (ooo interview)
