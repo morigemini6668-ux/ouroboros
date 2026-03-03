@@ -18,46 +18,42 @@ ooo interview [topic]
 
 ## Instructions
 
-When the user invokes this skill, choose the execution path:
+When the user invokes this skill:
 
-### Path A: MCP Mode (Preferred)
+1. **Generate a session ID**: `intv_` + ISO timestamp (e.g., `intv_20260303T120000`)
 
-If the `ouroboros_interview` MCP tool is available, use it for persistent, structured interviews:
+2. **Adopt the interviewer role**: Read `agents/socratic-interviewer.md` and adopt that role
 
-1. **Start a new interview**:
+3. **Begin the interview**:
+   - Ask clarifying questions based on the user's topic
+   - Use Read, Glob, Grep, WebFetch to explore context if needed
+   - Target the biggest source of ambiguity first
+
+4. **After each Q&A round**, persist the interview state:
    ```
-   Tool: ouroboros_interview
-   Arguments:
-     initial_context: <user's topic or idea>
+   Bash: bun "${CLAUDE_PLUGIN_ROOT}/scripts/store.ts" save-interview <session_id> '<json>'
    ```
-   The tool returns a session ID and the first question.
-
-2. **Continue the interview** — relay the user's answer back:
+   Where `<json>` contains the accumulated Q&A pairs and metadata:
+   ```json
+   {
+     "topic": "<user's topic>",
+     "rounds": [
+       {"question": "...", "answer": "..."},
+       {"question": "...", "answer": "..."}
+     ],
+     "status": "in_progress"
+   }
    ```
-   Tool: ouroboros_interview
-   Arguments:
-     session_id: <session ID from step 1>
-     answer: <user's response>
+   > **Note**: In dev mode (running from repo root), use `bun scripts/store.ts` instead.
+
+5. **Continue** until the user says "done" or requirements are sufficiently clear (ambiguity is low)
+
+6. **On completion**, save the final state with `"status": "completed"` and suggest:
    ```
-   The tool records the answer, generates the next question, and returns it.
+   Interview complete! Run: ooo seed <session_id>
+   ```
 
-3. **Repeat step 2** until the user says "done" or requirements are clear.
-
-4. After completion, suggest `ooo seed` to generate the Seed specification.
-
-**Advantages of MCP mode**: State persists to disk (survives session restarts), ambiguity scoring, direct integration with `ooo seed` via session ID.
-
-### Path B: Plugin Fallback (No MCP Server)
-
-If the MCP tool is NOT available, fall back to agent-based interview:
-
-1. Read `agents/socratic-interviewer.md` and adopt that role
-2. Ask clarifying questions based on the user's topic
-3. Use Read, Glob, Grep, WebFetch to explore context if needed
-4. Continue until the user says "done"
-5. Interview results live in conversation context (not persisted)
-
-## Interviewer Behavior (Both Modes)
+## Interviewer Behavior
 
 The interviewer is **ONLY a questioner**:
 - Always ends responses with a question
@@ -69,6 +65,8 @@ The interviewer is **ONLY a questioner**:
 ```
 User: ooo interview Build a REST API
 
+[Session intv_20260303T120000 started]
+
 Q1: What domain will this REST API serve?
 User: It's for task management
 
@@ -78,9 +76,11 @@ User: Create, read, update, delete
 Q3: Will tasks have relationships (e.g., subtasks, tags)?
 User: Yes, tags for organizing
 
-User: ooo seed  [Generate seed from interview]
+User: done
+
+Interview complete! Run: ooo seed intv_20260303T120000
 ```
 
 ## Next Steps
 
-After interview completion, use `ooo seed` to generate the Seed specification.
+After interview completion, use `ooo seed <session_id>` to generate the Seed specification.
