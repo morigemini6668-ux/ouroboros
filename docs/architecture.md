@@ -291,52 +291,41 @@ Non-critical tasks are deferred to maintain focus on the primary goal.
 ## Module Structure
 
 ```
-src/ouroboros/
+.claude-plugin/
 |
-+-- core/           # Foundation: types, errors, seed, context
-|   +-- types.py       # Result type, type aliases
-|   +-- errors.py      # Error hierarchy
-|   +-- seed.py        # Immutable Seed specification
-|   +-- context.py     # Workflow context management
-|   +-- ac_tree.py     # Acceptance criteria tree
++-- plugin.json         # Plugin metadata and version
++-- skills/             # Workflow skill definitions
+|   +-- interview/      # Socratic interview skill
+|   +-- seed/           # Seed generation skill
+|   +-- run/            # Execution skill
+|   +-- evaluate/       # Evaluation skill
+|   +-- evolve/         # Evolution skill
+|   +-- unstuck/        # Lateral thinking skill
+|   +-- status/         # Drift detection skill
+|   +-- ralph/          # Persistent loop skill
+|   +-- tutorial/       # Interactive learning skill
+|   +-- setup/          # One-time setup skill
+|   +-- welcome/        # Welcome skill
+|   +-- help/           # Help reference skill
 |
-+-- bigbang/        # Phase 0: Interview and seed generation
-+-- routing/        # Phase 1: PAL router
-+-- execution/      # Phase 2: Double Diamond execution
-+-- resilience/     # Phase 3: Stagnation and lateral thinking
-+-- evaluation/     # Phase 4: Three-stage evaluation
-+-- secondary/      # Phase 5: TODO registry and scheduling
++-- agents/             # Specialized thinking agents
+|   +-- socratic-interviewer.md
+|   +-- ontologist.md
+|   +-- seed-architect.md
+|   +-- evaluator.md
+|   +-- contrarian.md
+|   +-- hacker.md
+|   +-- simplifier.md
+|   +-- researcher.md
+|   +-- architect.md
 |
-+-- orchestrator/   # Claude Agent SDK integration
-|   +-- adapter.py     # Claude Agent SDK wrapper
-|   +-- runner.py      # Orchestration logic
-|   +-- session.py     # Session state tracking
-|   +-- events.py      # Orchestrator events
-|   +-- mcp_tools.py   # MCP tool provider for external tools
-|   +-- mcp_config.py  # MCP client configuration loading
++-- hooks/              # Pre/post tool hooks (TypeScript)
+
+scripts/                # Runtime utilities (Bun/TypeScript)
 |
-+-- mcp/            # Model Context Protocol integration
-|   +-- client/        # MCP client for external servers
-|   +-- server/        # MCP server exposing Ouroboros
-|   +-- tools/         # Tool definitions and registry
-|   +-- resources/     # Resource handlers
-|
-+-- providers/      # LLM provider adapters
-|   +-- base.py        # Provider protocol
-|   +-- litellm_adapter.py  # LiteLLM integration
-|
-+-- persistence/    # Event sourcing and checkpoints
-|   +-- event_store.py # Event storage
-|   +-- checkpoint.py  # Checkpoint/recovery
-|   +-- schema.py      # Database schema
-|
-+-- observability/  # Logging and monitoring
-|   +-- logging.py     # Structured logging
-|   +-- drift.py       # Drift measurement
-|   +-- retrospective.py  # Automatic retrospectives
-|
-+-- config/         # Configuration management
-+-- cli/            # Command-line interface
++-- store.ts            # JSON state store for session/seed data
++-- drift.ts            # Drift calculation engine
++-- validate.ts         # Seed YAML validation
 ```
 
 ## Core Concepts
@@ -413,66 +402,13 @@ The orchestrator module integrates with Claude Agent SDK for:
 - Session management
 - Resume capability
 
-### MCP (Model Context Protocol)
+### Claude Code Integration
 
-Ouroboros functions as an **MCP Hub**, capable of both consuming and exposing MCP:
-
-#### MCP Server Mode
-Expose Ouroboros as an MCP server for other AI agents:
-```bash
-ouroboros mcp serve
-```
-- Provides tools: `ouroboros_execute_seed`, `ouroboros_session_status`, `ouroboros_query_events`
-- Integrates with Claude Desktop and other MCP clients
-
-#### MCP Client Mode
-Connect to external MCP servers during workflow execution:
-```bash
-ouroboros run --mcp-config mcp.yaml seed.yaml
-```
-- Discovers tools from configured MCP servers
-- Merges with built-in tools (Read, Write, Edit, Bash, Glob, Grep)
-- Provides additional capabilities (filesystem, GitHub, databases, etc.)
-
-**Tool Precedence:**
-1. Built-in tools always win
-2. First MCP server in config wins for duplicate tool names
-3. Use `--mcp-tool-prefix` to namespace MCP tools
-
-**Architecture:**
-```
-                           +------------------+
-                           |   Ouroboros      |
-                           | (MCP Hub)        |
-                           +--------+---------+
-                                    |
-              +---------------------+---------------------+
-              |                                           |
-    +---------v---------+                       +---------v---------+
-    | MCP Server Mode   |                       | MCP Client Mode   |
-    | (expose tools)    |                       | (consume tools)   |
-    +---------+---------+                       +---------+---------+
-              |                                           |
-    +---------v---------+                       +---------v---------+
-    | Claude Desktop    |                       | External MCP      |
-    | MCP Clients       |                       | Servers           |
-    +-------------------+                       +-------------------+
-                                                         |
-                                    +--------------------+--------------------+
-                                    |                    |                    |
-                           +--------v-------+   +--------v-------+   +--------v-------+
-                           | filesystem     |   | github         |   | postgres       |
-                           | server         |   | server         |   | server         |
-                           +----------------+   +----------------+   +----------------+
-```
-
-### LiteLLM
-
-All LLM calls go through LiteLLM for:
-- Provider abstraction (100+ models)
-- Automatic retries
-- Cost tracking
-- Streaming support
+Ouroboros runs entirely as a Claude Code plugin. All LLM interactions happen through Claude Code's native capabilities:
+- Skills define workflow steps as instructions for Claude Code
+- Agents provide specialized personas loaded on-demand
+- Hooks intercept tool calls for state tracking and validation
+- Scripts (Bun/TypeScript) handle computation like drift calculation and state persistence
 
 ## Design Principles
 
@@ -529,32 +465,22 @@ Provide specific expertise for domain.
 - Edit
 ```
 
-### 3. MCP Integration
-Ouroboros exposes bidirectional MCP support:
+### 3. Hook Development
+Create custom hooks for tool interception:
 
-```python
-# Server mode - exposes Ouroboros tools
-@tool
-async def ouroboros_execute_seed(seed_id: str) -> dict:
-    """Execute a seed specification."""
-
-# Client mode - connects to external MCP servers
-mcp_client = MCPClient(server_url="...")
-tools = await mcp_client.list_tools()
+```typescript
+// hooks/pre-tool.ts
+export default function preTool(toolName: string, input: unknown) {
+  // Custom logic before tool execution
+}
 ```
 
-### 4. Custom Hook Points
-Add custom hooks for extensibility:
+### 4. Script Development
+Add runtime utilities in TypeScript:
 
-```python
-# Event hooks
-async def pre_tool_execution(tool_name: str, **kwargs):
-    """Custom logic before tool execution."""
-    pass
-
-async def post_tool_execution(tool_name: result, **kwargs):
-    """Custom logic after tool execution."""
-    pass
+```typescript
+// scripts/custom.ts
+// Executed via Bun by hooks or skills
 ```
 
 ## Performance Characteristics
@@ -629,51 +555,22 @@ tests/
 
 ## Configuration
 
-### 1. Environment Variables
-```bash
-# API keys
-ANTHROPIC_API_KEY=sk-ant-xxx
-OPENAI_API_KEY=sk-xxx
-
-# TUI settings
-TERM=xterm-256color
-Ouroboros_TUI_THEME=dark
-
-# Performance
-Ouroboros_MAX_AGENTS=10
-Ouroboros_EVENT_CACHE_SIZE=1000
-```
-
-### 2. Configuration Files
-```yaml
-# ~/.ouroboros/config.yaml
-event_store_path: ~/.ouroboros/events.db
-max_concurrent_agents: 10
-checkpoint_interval: 300  # seconds
-theme: dark
-log_level: INFO
-```
+### Plugin Configuration
+The plugin is configured via `.claude-plugin/plugin.json` and each skill's `SKILL.md` file. No external API keys or environment variables are required -- all LLM calls go through Claude Code.
 
 ## Deployment
 
-### 1. Plugin Mode
+### Plugin Installation
 ```bash
 # Install plugin
 claude plugin marketplace add Q00/ouroboros
 claude plugin install ouroboros@ouroboros
 
+# One-time setup
+ooo setup
+
 # Use skills
 ooo interview "Build an app"
-```
-
-### 2. Full Mode
-```bash
-# Install with uv
-uv sync
-pip install ouroboros-ai
-
-# Run with full features
-ouroboros run --seed project.yaml --ui tui
 ```
 
 ## Future Extensions

@@ -18,7 +18,6 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/ouroboros-ai/"><img src="https://img.shields.io/pypi/v/ouroboros-ai?color=blue" alt="PyPI"></a>
   <a href="https://github.com/Q00/ouroboros/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Q00/ouroboros/test.yml?branch=main" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
 </p>
@@ -128,7 +127,6 @@ Each cycle doesn't repeat — it **evolves**. The output of evaluation feeds bac
 
 > *"This is where the Ouroboros eats its tail: the output of evaluation*
 > *becomes the input for the next generation's seed specification."*
-> — `reflect.py`
 
 Convergence is reached when ontology similarity ≥ 0.95 — when the system has questioned itself into clarity.
 
@@ -217,7 +215,7 @@ Two mathematical gates, one philosophy: **don't build until you're clear (Ambigu
 
 | Command | What It Does |
 |:--------|:-------------|
-| `ooo setup` | Register MCP server (one-time) |
+| `ooo setup` | One-time plugin setup |
 | `ooo interview` | Socratic questioning → expose hidden assumptions |
 | `ooo seed` | Crystallize into immutable spec |
 | `ooo run` | Execute via Double Diamond decomposition |
@@ -252,32 +250,22 @@ Nine agents, each a different mode of thinking. Loaded on-demand, never preloade
 ## Under the Hood
 
 <details>
-<summary><strong>18 packages · 166 modules · 95 test files · Python 3.14+</strong></summary>
+<summary><strong>Pure Claude Code plugin — skills, agents, and Bun scripts</strong></summary>
 
 ```
-src/ouroboros/
-├── bigbang/        Interview, ambiguity scoring, brownfield explorer
-├── routing/        PAL Router — 3-tier cost optimization (1x / 10x / 30x)
-├── execution/      Double Diamond, hierarchical AC decomposition
-├── evaluation/     Mechanical → Semantic → Multi-Model Consensus
-├── evolution/      Wonder / Reflect cycle, convergence detection
-├── resilience/     4-pattern stagnation detection, 5 lateral personas
-├── observability/  3-component drift measurement, auto-retrospective
-├── persistence/    Event sourcing (SQLAlchemy + aiosqlite), checkpoints
-├── orchestrator/   Claude Agent SDK integration, session management
-├── core/           Types, errors, seed, ontology, security
-├── providers/      LiteLLM adapter (100+ models)
-├── mcp/            MCP client/server for Claude Code
-├── plugin/         Claude Code plugin system
-├── tui/            Terminal UI dashboard
-└── cli/            Typer-based CLI
+.claude-plugin/
+├── skills/         9 core workflow skills (interview, seed, run, evaluate, ...)
+├── agents/         9 specialized thinking agents
+├── hooks/          Pre/post tool hooks (Bun/TypeScript)
+└── scripts/        Runtime utilities (store, drift, validate)
 ```
 
 **Key internals:**
-- **PAL Router** — Frugal (1x) → Standard (10x) → Frontier (30x) with auto-escalation on failure, auto-downgrade on success
-- **Drift** — Goal (50%) + Constraint (30%) + Ontology (20%) weighted measurement, threshold ≤ 0.3
-- **Brownfield** — Scans 15 config file types across 12+ language ecosystems
-- **Evolution** — Up to 30 generations, convergence at ontology similarity ≥ 0.95
+- **Skills** — Each `ooo` command loads a skill that orchestrates agents and tools
+- **Agents** — 9 specialized personas loaded on-demand for different thinking modes
+- **Hooks** — TypeScript hooks for tool interception and state tracking
+- **Drift** — Goal (50%) + Constraint (30%) + Ontology (20%) weighted measurement, threshold <= 0.3
+- **Evolution** — Up to 30 generations, convergence at ontology similarity >= 0.95
 - **Stagnation** — Detects spinning, oscillation, no-drift, and diminishing returns patterns
 
 </details>
@@ -289,7 +277,7 @@ src/ouroboros/
 ```bash
 git clone https://github.com/Q00/ouroboros
 cd ouroboros
-uv sync --all-groups && uv run pytest
+bun install && bun test
 ```
 
 [Issues](https://github.com/Q00/ouroboros/issues) · [Discussions](https://github.com/Q00/ouroboros/discussions)

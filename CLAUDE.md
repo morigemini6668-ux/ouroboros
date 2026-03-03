@@ -34,7 +34,7 @@ When the user types any of these commands, read the corresponding SKILL.md file 
 Custom agents are in `agents/`. When a skill references an agent (e.g., `ouroboros:socratic-interviewer`), read its definition from `agents/{name}.md` and adopt that role.
 
 <!-- ooo:START -->
-<!-- ooo:VERSION:0.14.0 -->
+<!-- ooo:VERSION:1.0.0 -->
 # Ouroboros — Specification-First AI Development
 
 > Before telling AI what to build, define what should be built.
@@ -56,18 +56,18 @@ Interview → Seed → Execute → Evaluate
 
 ## ooo Commands
 
-Each command loads its agent/MCP on-demand. Details in each skill file.
+Each command loads its agent on-demand. Details in each skill file.
 
 | Command | Loads |
 |---------|-------|
 | `ooo` | — |
 | `ooo interview` | `ouroboros:socratic-interviewer` |
 | `ooo seed` | `ouroboros:seed-architect` |
-| `ooo run` | MCP required |
-| `ooo evolve` | MCP: `evolve_step` |
+| `ooo run` | — |
+| `ooo evolve` | — |
 | `ooo evaluate` | `ouroboros:evaluator` |
 | `ooo unstuck` | `ouroboros:{persona}` |
-| `ooo status` | MCP: `session_status` |
+| `ooo status` | — |
 | `ooo ralph` | Persistent loop until verified |
 | `ooo tutorial` | Interactive hands-on learning |
 | `ooo setup` | — |

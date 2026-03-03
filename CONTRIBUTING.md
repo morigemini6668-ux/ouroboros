@@ -23,14 +23,13 @@ Thank you for your interest in contributing to Ouroboros! This guide covers ever
 # Clone and install
 git clone https://github.com/Q00/ouroboros
 cd ouroboros
-uv sync
+bun install
 
 # Verify
-uv run ouroboros --version
-uv run pytest tests/unit/ -q
+bun test
 ```
 
-**Requirements**: Python 3.14+, [uv](https://github.com/astral-sh/uv)
+**Requirements**: [Bun](https://bun.sh/) 1.0+, [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
 
 ---
 
@@ -53,21 +52,17 @@ git checkout -b docs/your-changes   # for documentation
 ### 3. Code
 
 - Follow the project structure (see [Architecture for Contributors](./docs/contributing/architecture-overview.md))
-- Use frozen dataclasses or Pydantic models for data
-- Use the `Result[T, E]` type instead of exceptions for expected failures
+- Skills go in `skills/`, agents in `agents/`, hooks in `hooks/`, scripts in `scripts/`
 - Write tests alongside your code
 
 ### 4. Test
 
 ```bash
-# Full unit test suite
-uv run pytest tests/unit/ -v
+# Run all tests
+bun test
 
-# Specific module
-uv run pytest tests/unit/evaluation/ -v
-
-# With coverage
-uv run pytest tests/unit/ --cov=src/ouroboros --cov-report=term-missing
+# Specific test file
+bun test scripts/store.test.ts
 ```
 
 See [Testing Guide](./docs/contributing/testing-guide.md) for more details.
@@ -75,16 +70,8 @@ See [Testing Guide](./docs/contributing/testing-guide.md) for more details.
 ### 5. Lint and Format
 
 ```bash
-# Check
-uv run ruff check src/ tests/
-uv run ruff format --check src/ tests/
-
-# Auto-fix
-uv run ruff check --fix src/ tests/
-uv run ruff format src/ tests/
-
-# Type check
-uv run mypy src/ouroboros
+# Type check TypeScript
+bunx tsc --noEmit
 ```
 
 ### 6. Submit PR
@@ -104,7 +91,7 @@ Found a bug? Please open an issue with:
 
 1. **Clear title**: Summarize the bug
 2. **Description**: Steps to reproduce, expected vs actual behavior
-3. **Environment**: Python version, OS, `uv run ouroboros --version`
+3. **Environment**: Bun version, Claude Code version, OS
 4. **Logs**: Relevant error messages or stack traces
 
 ```markdown
@@ -120,8 +107,8 @@ Found a bug? Please open an issue with:
 [What should happen]
 
 ## Environment
-- Python: 3.14.0
-- Ouroboros: v0.9.0
+- Bun: 1.x.x
+- Claude Code: latest
 - OS: macOS 15.2
 
 ## Logs
@@ -172,51 +159,33 @@ Review open PRs to:
 ### Environment Setup
 
 ```bash
-# Copy environment template
-cp .env.example .env
-
-# Edit .env with your API keys
-# Required: ANTHROPIC_API_KEY or OPENAI_API_KEY
+# Clone and install dependencies
+git clone https://github.com/Q00/ouroboros
+cd ouroboros
+bun install
 ```
 
 ### Running Tests
 
 ```bash
-# Unit tests (fast, no network)
-uv run pytest tests/unit/ -v
+# All tests
+bun test
 
-# Integration tests (requires MCP server)
-uv run pytest tests/integration/ -v
-
-# E2E tests (full system)
-uv run pytest tests/e2e/ -v
-
-# Skip slow tests for fast iteration
-uv run pytest tests/ --ignore=tests/unit/mcp --ignore=tests/integration/mcp --ignore=tests/e2e
+# Specific test file
+bun test scripts/store.test.ts
+bun test scripts/drift.test.ts
+bun test scripts/validate.test.ts
 ```
 
-### Testing Specific Features
+### Plugin Development
 
 ```bash
-# TUI tests
-uv run pytest tests/ --ignore=tests/unit/mcp --ignore=tests/integration/mcp --ignore=tests/e2e -k "tui or tree"
+# Install as local plugin for testing
+claude plugin install .
 
-# Evaluation pipeline
-uv run pytest tests/unit/evaluation/ -v
-
-# Orchestrator
-uv run pytest tests/unit/orchestrator/ -v
-```
-
-### Pre-commit Hooks (Optional)
-
-```bash
-# Install pre-commit hooks
-uv run pre-commit install
-
-# Hooks run automatically on git commit
-# Manual run:
-uv run pre-commit run --all-files
+# Test skills interactively
+ooo help
+ooo interview "test project"
 ```
 
 ---
@@ -227,47 +196,21 @@ uv run pre-commit run --all-files
 
 - **Line length**: 100 characters
 - **Quotes**: Double quotes for strings
-- **Indentation**: 4 spaces (no tabs)
-- **Tool**: Ruff (auto-formats on save)
-
-```bash
-# Format code
-uv run ruff format src/ tests/
-```
+- **Indentation**: 2 spaces for TypeScript, 4 spaces for Markdown
+- **Language**: TypeScript for scripts/hooks, Markdown for skills/agents
 
 ### Type Checking
 
-- **Strict mode**: Enabled (`strict = true`)
-- **No untyped defs**: All functions must have type hints
-- **Tool**: mypy
-
 ```bash
-# Type check
-uv run mypy src/ouroboros
+# Type check TypeScript files
+bunx tsc --noEmit
 ```
 
-### Linting
+### Runtime
 
-Ruff enforces:
-- Pycodestyle (E, W)
-- Pyflakes (F)
-- isort (I)
-- flake8-bugbear (B)
-- flake8-comprehensions (C4)
-- pyupgrade (UP)
-- flake8-unused-arguments (ARG)
-- flake8-simplify (SIM)
-
-```bash
-# Lint
-uv run ruff check src/ tests/
-```
-
-### Python Version
-
-- **Minimum**: Python 3.14
-- **Target**: Python 3.14+
-- Use modern Python features (type unions `|`, match statements, etc.)
+- **Bun**: 1.0+ for scripts and hooks
+- **TypeScript**: Strict mode for all `.ts` files
+- Use modern TypeScript features
 
 ---
 
@@ -295,7 +238,7 @@ We follow a simplified semantic commit format:
 
 ### Scopes
 
-Common scopes: `cli`, `tui`, `evaluation`, `orchestrator`, `mcp`, `plugin`, `core`
+Common scopes: `skills`, `agents`, `hooks`, `scripts`, `plugin`, `docs`
 
 ### Examples
 
@@ -333,87 +276,39 @@ Closes #42"
 ## Project Structure
 
 ```
-src/ouroboros/
-  core/          # Foundation: Result type, Seed, errors, context
-  bigbang/       # Phase 0: Interview and seed generation
-  routing/       # Phase 1: PAL Router (model tier selection)
-  execution/     # Phase 2: Double Diamond execution
-  resilience/    # Phase 3: Stagnation detection, lateral thinking
-  evaluation/    # Phase 4: Three-stage evaluation pipeline
-  secondary/     # Phase 5: TODO registry
-  orchestrator/  # Claude Agent SDK integration
-  providers/     # LLM provider adapters (LiteLLM)
-  persistence/   # Event sourcing, checkpoints
-  tui/           # Terminal UI (Textual)
-  cli/           # CLI commands (Typer)
-  mcp/           # Model Context Protocol server/client
-  config/        # Configuration management
+.claude-plugin/       # Claude Code plugin definitions
+  plugin.json         # Plugin metadata and version
+  skills/             # Workflow skill definitions (SKILL.md per command)
+  agents/             # Specialized thinking agent prompts
+  hooks/              # Pre/post tool hooks (TypeScript)
 
-tests/
-  unit/          # Fast, isolated tests (no network, no DB)
-  integration/   # Tests with real dependencies
-  e2e/           # End-to-end CLI tests
-  fixtures/      # Shared test data
+scripts/              # Runtime utilities (Bun/TypeScript)
+  store.ts            # JSON state store for session/seed data
+  drift.ts            # Drift calculation engine
+  validate.ts         # Seed YAML validation
 
-.claude-plugin/  # Claude Code plugin definitions
-  agents/        # Custom agent prompts
-  skills/        # Plugin skill definitions
-  hooks/         # Plugin hooks
+docs/                 # Documentation
 ```
 
 ---
 
 ## Key Patterns
 
-Detailed explanations: [Key Patterns](./docs/contributing/key-patterns.md)
+### Skills
 
-### Result Type for Error Handling
+Each `ooo` command maps to a skill directory containing a `SKILL.md` file with instructions for Claude Code to follow. Skills orchestrate agents, tools, and scripts.
 
-```python
-from ouroboros.core.types import Result
+### Agents
 
-def validate_score(score: float) -> Result[float, ValidationError]:
-    if 0.0 <= score <= 1.0:
-        return Result.ok(score)
-    return Result.err(ValidationError(f"Score {score} out of range"))
+Agents are Markdown files defining a persona's role, thinking style, and constraints. They are loaded on-demand by skills.
 
-# Consume
-result = validate_score(0.85)
-if result.is_ok:
-    process(result.value)
-else:
-    log_error(result.error.message)
-```
+### Hooks (TypeScript)
 
-### Frozen Dataclasses
+Pre/post tool hooks intercept Claude Code tool calls for state tracking and validation. Written in TypeScript, executed by Bun.
 
-```python
-from dataclasses import dataclass
+### Scripts (TypeScript)
 
-@dataclass(frozen=True, slots=True)
-class CheckResult:
-    check_type: CheckType
-    passed: bool
-    message: str
-```
-
-### Event Sourcing
-
-```python
-# Events are immutable and append-only
-event = create_stage1_completed_event(execution_id="exec_123", ...)
-await event_store.append(event)
-```
-
-### Protocol Classes
-
-```python
-from typing import Protocol
-
-@runtime_checkable
-class ExecutionStrategy(Protocol):
-    def get_tools(self) -> list[str]: ...
-```
+Runtime utilities for state management, drift calculation, and seed validation. Written in TypeScript, executed by Bun.
 
 ---
 
