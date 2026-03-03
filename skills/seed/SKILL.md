@@ -18,38 +18,33 @@ ooo seed [session_id]
 
 ## Instructions
 
-When the user invokes this skill, choose the execution path:
+When the user invokes this skill:
 
-### Path A: MCP Mode (Preferred)
+1. **Adopt the seed architect role**: Read `agents/seed-architect.md` and adopt that role
 
-If the `ouroboros_generate_seed` MCP tool is available:
+2. **Load interview data**:
+   - If `session_id` provided: Load the interview with:
+     ```
+     Bash: bun "${CLAUDE_PLUGIN_ROOT}/scripts/store.ts" load-interview <session_id>
+     ```
+   - If no `session_id`: Extract requirements from the conversation history
+   - If neither available: Ask the user for context
 
-1. Determine the interview session:
-   - If `session_id` provided: Use it directly
-   - If no session_id: Check conversation for a recent `ouroboros_interview` session ID
-   - If none found: Ask the user
+   > **Note**: In dev mode (running from repo root), use `bun scripts/store.ts` instead.
 
-2. Call the MCP tool:
+3. **Extract structured requirements** from the interview Q&A and generate a Seed YAML specification
+
+4. **Validate the seed**:
    ```
-   Tool: ouroboros_generate_seed
-   Arguments:
-     session_id: <interview session ID>
+   Bash: bun "${CLAUDE_PLUGIN_ROOT}/scripts/validate.ts" '<yaml_content>'
    ```
 
-3. The tool extracts requirements from the interview, calculates ambiguity score, and generates the Seed YAML.
+5. **Save the seed** with a generated `seed_id` (e.g., `seed_<timestamp>`):
+   ```
+   Bash: bun "${CLAUDE_PLUGIN_ROOT}/scripts/store.ts" save-seed <seed_id> '<yaml_content>'
+   ```
 
-4. Present the generated seed to the user.
-
-**Advantages of MCP mode**: Automated ambiguity scoring (must be <= 0.2), structured extraction from persisted interview state, reproducible.
-
-### Path B: Plugin Fallback (No MCP Server)
-
-If the MCP tool is NOT available, fall back to agent-based generation:
-
-1. Read `agents/seed-architect.md` and adopt that role
-2. Extract structured requirements from the interview Q&A in conversation history
-3. Generate a Seed YAML specification
-4. Present the seed to the user
+6. **Present the seed** to the user
 
 ## Seed Components
 
@@ -104,7 +99,7 @@ Then check `~/.ouroboros/prefs.json` for `star_asked`. If `star_asked` is not se
     "header": "Next step",
     "options": [
       {
-        "label": "\u2b50 Star & Setup",
+        "label": "Star & Setup",
         "description": "Star on GitHub + run ooo setup to enable run, evaluate, status"
       },
       {
