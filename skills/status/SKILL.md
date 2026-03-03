@@ -10,6 +10,7 @@ Check session status and measure goal drift.
 ## Usage
 
 ```
+ooo status [session_id]
 /ouroboros:status [session_id]
 ```
 
@@ -24,33 +25,27 @@ Check session status and measure goal drift.
 
 When the user invokes this skill:
 
-1. Determine the session to check:
+1. **Determine the session to check**:
    - If `session_id` provided: Use it directly
    - If no session_id: Check conversation for recent session IDs
    - If none found: Ask user for the session ID
 
-2. Call `ouroboros_session_status` MCP tool:
+2. **Load session data**:
    ```
-   Tool: ouroboros_session_status
-   Arguments:
-     session_id: <session ID>
+   Bash: bun "${CLAUDE_PLUGIN_ROOT}/scripts/store.ts" load-execution <session_id>
    ```
+   > **Note**: In dev mode (running from repo root), use `bun scripts/store.ts` instead.
 
-3. If the user asks about drift (or says "am I drifting?"), also call `ouroboros_measure_drift`:
-   ```
-   Tool: ouroboros_measure_drift
-   Arguments:
-     session_id: <session ID>
-     current_output: <current execution output or file contents>
-     seed_content: <original seed YAML>
-     constraint_violations: []  (any known violations)
-     current_concepts: []       (concepts in current output)
-   ```
-
-4. Present results:
+3. **Present session status**:
    - Show session status (running, completed, failed)
-   - Show progress information
-   - If drift measured, show the drift report
+   - Show progress information (acceptance criteria met, artifacts created)
+   - Show seed ID and goal
+
+4. **If the user asks about drift** (or says "am I drifting?"), measure it:
+   ```
+   Bash: bun "${CLAUDE_PLUGIN_ROOT}/scripts/drift.ts" measure '<current_output_summary>' '<original_goal>'
+   ```
+   - Present the drift report
    - If drift exceeds threshold (0.3), warn and suggest actions
 
 ## Drift Thresholds
@@ -61,27 +56,15 @@ When the user invokes this skill:
 | 0.15 - 0.30 | Acceptable | Monitor closely |
 | 0.30+ | Exceeded | Consider consensus review or course correction |
 
-## Fallback (No MCP Server)
-
-If the MCP server is not available:
-
-```
-Session tracking requires the Ouroboros MCP server.
-Run /ouroboros:setup to configure.
-
-Without MCP, you can manually check drift by comparing
-your current implementation against the seed specification.
-```
-
 ## Example
 
 ```
 User: am I drifting?
 
-Session: sess-abc-123
-Status: running
-Seed ID: seed-456
-Messages Processed: 8
+Session: exec_20260303T120000
+Status: completed
+Seed ID: seed_20260303T115500
+Goal: Build a CLI task manager
 
 Drift Measurement Report
 ========================
