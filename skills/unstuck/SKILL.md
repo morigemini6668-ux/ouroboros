@@ -10,6 +10,7 @@ Break through stagnation with lateral thinking personas.
 ## Usage
 
 ```
+ooo unstuck [persona]
 /ouroboros:unstuck [persona]
 ```
 
@@ -29,52 +30,37 @@ Break through stagnation with lateral thinking personas.
 
 When the user invokes this skill:
 
-1. Determine the context:
+1. **Determine the context**:
    - What is the user stuck on? (Check recent conversation)
    - What approaches have been tried?
    - Which persona would help most?
 
-2. If a specific persona is requested, use it. Otherwise, choose based on context:
-   - Repeated similar failures → **contrarian** (challenge assumptions)
-   - Too many options → **simplifier** (reduce scope)
-   - Missing information → **researcher** (seek data)
-   - Analysis paralysis → **hacker** (just make it work)
-   - Structural issues → **architect** (redesign)
+2. **Select the persona**. If a specific persona is requested, use it. Otherwise, choose based on context:
+   - Repeated similar failures --> **contrarian** (challenge assumptions)
+   - Too many options --> **simplifier** (reduce scope)
+   - Missing information --> **researcher** (seek data)
+   - Analysis paralysis --> **hacker** (just make it work)
+   - Structural issues --> **architect** (redesign)
 
-3. Call the `ouroboros_lateral_think` MCP tool:
-   ```
-   Tool: ouroboros_lateral_think
-   Arguments:
-     problem_context: <description of the stuck situation>
-     current_approach: <what has been tried>
-     persona: "contrarian"  (or chosen persona)
-     failed_attempts: ["attempt1", "attempt2"]  (previous failures)
-   ```
+3. **Delegate to the matching agent** by reading its definition and adopting that role:
+   - Read `agents/contrarian.md` -- "What if we're solving the wrong problem?"
+   - Read `agents/hacker.md` -- "Make it work, elegance comes later"
+   - Read `agents/simplifier.md` -- "Cut scope to the absolute minimum"
+   - Read `agents/researcher.md` -- "Stop coding. Read the docs."
+   - Read `agents/architect.md` -- "Question the foundation. Rebuild if needed."
 
-4. Present the lateral thinking result:
+4. **Present the lateral thinking result**:
    - Show the persona's approach summary
    - Present the reframing prompt
    - List the questions to consider
    - Suggest concrete next steps
-
-## Fallback (No MCP Server)
-
-If the MCP server is not available, delegate to the matching agent:
-
-- `ouroboros:contrarian` - "What if we're solving the wrong problem?"
-- `ouroboros:hacker` - "Make it work, elegance comes later"
-- `ouroboros:simplifier` - "Cut scope to the absolute minimum"
-- `ouroboros:researcher` - "Stop coding. Read the docs."
-- `ouroboros:architect` - "Question the foundation. Rebuild if needed."
-
-These agents use prompt-based lateral thinking without numerical analysis.
 
 ## Example
 
 ```
 User: I'm stuck on the database schema design
 
-/ouroboros:unstuck simplifier
+ooo unstuck simplifier
 
 # Lateral Thinking: Reduce to Minimum Viable Schema
 
